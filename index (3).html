@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>인터랙티브 명함 관리 대시보드</title>
+    <!-- Tailwind CSS (스타일링) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome (아이콘) -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Pretendard:wght@300;400;500;600;700&display=swap');
+        body { font-family: 'Pretendard', sans-serif; background-color: #f3f4f6; }
+        .card-hover { transition: transform 0.2s ease, box-shadow 0.2s ease; }
+        .card-hover:hover { transform: translateY(-4px); box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1); }
+        .progress-step { transition: all 0.3s ease; cursor: pointer; }
+        .progress-step.active { color: #3b82f6; font-weight: 600; }
+        .progress-line { transition: width 0.3s ease; }
+    </style>
+</head>
+<body class="text-gray-800 h-screen flex flex-col md:flex-row overflow-hidden">
+
+    <!-- 좌측: 입력 폼 및 통계 대시보드 -->
+    <aside class="w-full md:w-1/3 lg:w-1/4 bg-white shadow-xl z-10 flex flex-col h-full overflow-y-auto border-r border-gray-200">
+        <div class="p-6 bg-blue-600 text-white">
+            <h1 class="text-2xl font-bold flex items-center gap-2">
+                <i class="fa-solid fa-address-card"></i> 인맥 관리 보드
+            </h1>
+            <p class="text-blue-100 text-sm mt-2">나만의 비즈니스 네트워크 자산</p>
+        </div>
+
+        <div class="p-6 flex-grow">
+            <h2 class="text-lg font-semibold mb-4 border-b pb-2"><i class="fa-solid fa-plus-circle text-blue-500 mr-2"></i>새 명함 등록</h2>
+            <form id="contactForm" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-gray-500 uppercase">이름 *</label>
+                    <input type="text" id="name" required class="mt-1 w-full p-2 border border-gray-300 rounded focus:ring-2 focus:ring-blue-500 focus:outline-none" placeholder="홍길동">
+                </div>
+                <div class="flex gap-2">
+                    <div class="w-1/2">
+                        <label class="block text-xs font-semibold text-gray-500 uppercase">회사 *</label>
+                        <input type="text" id="company" required class="mt-1 w-full p-2 border border-gray-300 rounded focus:ring-2 focus:ring-blue-500 focus:outline-none" placeholder="테크 주식회사">
+                    </div>
+                    <div class="w-1/2">
+                        <label class="block text-xs font-semibold text-gray-500 uppercase">직함</label>
+                        <input type="text" id="title" class="mt-1 w-full p-2 border border-gray-300 rounded focus:ring-2 focus:ring-blue-500 focus:outline-none" placeholder="개발팀장">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-gray-500 uppercase">전화번호</label>
+                    <input type="tel" id="phone" class="mt-1 w-full p-2 border border-gray-300 rounded focus:ring-2 focus:ring-blue-500 focus:outline-none" placeholder="010-0000-0000">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-gray-500 uppercase">이메일</label>
+                    <input type="email" id="email" class="mt-1 w-full p-2 border border-gray-300 rounded focus:ring-2 focus:ring-blue-500 focus:outline-none" placeholder="email@company.com">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-gray-500 uppercase">만난 자리 (행사/메모) *</label>
+                    <input type="text" id="event" required class="mt-1 w-full p-2 border border-gray-300 rounded focus:ring-2 focus:ring-blue-500 focus:outline-none" placeholder="2026 AI 컨퍼런스">
+                </div>
+                <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 rounded shadow transition duration-200">
+                    저장하기
+                </button>
+            </form>
+
+            <!-- 시각 자료: 네트워크 현황 요약 -->
+            <div class="mt-8 bg-blue-50 p-4 rounded-lg border border-blue-100">
+                <h3 class="text-sm font-bold text-blue-800 mb-2"><i class="fa-solid fa-chart-pie mr-1"></i> 네트워크 현황</h3>
+                <div class="flex justify-between items-center text-sm">
+                    <span class="text-gray-600">총 연락처</span>
+                    <span id="totalContacts" class="font-bold text-blue-600 text-lg">0</span>
+                </div>
+                <div class="flex justify-between items-center text-sm mt-1">
+                    <span class="text-gray-600">등록된 행사 수</span>
+                    <span id="totalEvents" class="font-bold text-blue-600 text-lg">0</span>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- 우측: 명함 리스트 및 검색 -->
+    <main class="w-full md:w-2/3 lg:w-3/4 flex flex-col h-full bg-gray-50">
+        <!-- 컨트롤 바 -->
+        <header class="bg-white p-4 border-b border-gray-200 flex flex-col sm:flex-row justify-between items-center gap-4 shadow-sm z-0">
+            <div class="relative w-full sm:w-96">
+                <i class="fa-solid fa-search absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
+                <input type="text" id="searchInput" class="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-full focus:ring-2 focus:ring-blue-500 focus:outline-none" placeholder="이름 또는 회사명 검색...">
+            </div>
+            <div class="flex gap-2 w-full sm:w-auto">
+                <button id="viewGridBtn" class="flex-1 sm:flex-none px-4 py-2 bg-gray-800 text-white rounded font-medium text-sm hover:bg-gray-700 transition">
+                    <i class="fa-solid fa-border-all mr-1"></i> 전체 보기
+                </button>
+                <button id="viewGroupBtn" class="flex-1 sm:flex-none px-4 py-2 bg-white text-gray-700 border border-gray-300 rounded font-medium text-sm hover:bg-gray-50 transition">
+                    <i class="fa-solid fa-layer-group mr-1"></i> 행사별 그룹핑
+                </button>
+            </div>
+        </header>
+
+        <!-- 명함 표시 영역 -->
+        <div id="cardContainer" class="flex-grow p-6 overflow-y-auto">
+            <!-- 자바스크립트로 렌더링 됨 -->
+        </div>
+    </main>
+
+    <!-- 스크립트 로직 -->
+    <script>
+        // 상태 관리
+        let contacts = JSON.parse(localStorage.getItem('bizContacts')) || [];
+        let isGroupView = false;
+        let searchQuery = '';
+
+        // DOM 요소
+        const form = document.getElementById('contactForm');
+        const cardContainer = document.getElementById('cardContainer');
+        const searchInput = document.getElementById('searchInput');
+        const viewGridBtn = document.getElementById('viewGridBtn');
+        const viewGroupBtn = document.getElementById('viewGroupBtn');
+
+        // 초기화
+        function init() {
+            renderCards();
+            updateStats();
+        }
+
+        // 연락처 저장
+        form.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const newContact = {
+                id: Date.now().toString(),
+                name: document.getElementById('name').value,
+                company: document.getElementById('company').value,
+                title: document.getElementById('title').value,
+                phone: document.getElementById('phone').value,
+                email: document.getElementById('email').value,
+                event: document.getElementById('event').value || '기타',
+                followUpLevel: 0, // 0: 등록, 1: 링크드인, 2: 메일발송
+                date: new Date().toLocaleDateString()
+            };
+            
+            contacts.unshift(newContact);
+            saveData();
+            form.reset();
+            renderCards();
+            updateStats();
+        });
+
+        // 데이터 로컬저장소에 저장
+        function saveData() {
+            localStorage.setItem('bizContacts', JSON.stringify(contacts));
+        }
+
+        // 연락처 삭제
+        function deleteContact(id) {
+            if(confirm('정말 이 명함을 삭제하시겠습니까?')) {
+                contacts = contacts.filter(c => c.id !== id);
+                saveData();
+                renderCards();
+                updateStats();
+            }
+        }
+
+        // 팔로우업 상태 토글 (인터랙티브 체크리스트)
+        function setFollowUp(id, level) {
+            const index = contacts.findIndex(c => c.id === id);
+            if(index !== -1) {
+                contacts[index].followUpLevel = level;
+                saveData();
+                renderCards();
+            }
+        }
+
+        // 통계 업데이트
+        function updateStats() {
+            document.getElementById('totalContacts').innerText = contacts.length;
+            const uniqueEvents = new Set(contacts.map(c => c.event)).size;
+            document.getElementById('totalEvents').innerText = uniqueEvents;
+        }
+
+        // 검색 이벤트
+        searchInput.addEventListener('input', (e) => {
+            searchQuery = e.target.value.toLowerCase();
+            renderCards();
+        });
+
+        // 뷰 모드 전환 이벤트
+        viewGridBtn.addEventListener('click', () => {
+            isGroupView = false;
+            viewGridBtn.classList.replace('bg-white', 'bg-gray-800');
+            viewGridBtn.classList.replace('text-gray-700', 'text-white');
+            viewGroupBtn.classList.replace('bg-gray-800', 'bg-white');
+            viewGroupBtn.classList.replace('text-white', 'text-gray-700');
+            renderCards();
+        });
+
+        viewGroupBtn.addEventListener('click', () => {
+            isGroupView = true;
+            viewGroupBtn.classList.replace('bg-white', 'bg-gray-800');
+            viewGroupBtn.classList.replace('text-gray-700', 'text-white');
+            viewGridBtn.classList.replace('bg-gray-800', 'bg-white');
+            viewGridBtn.classList.replace('text-white', 'text-gray-700');
+            renderCards();
+        });
+
+        // 카드 HTML 생성 템플릿 함수
+        function createCardHTML(contact) {
+            // 진행도 바 너비 계산
+            const progressPercent = contact.followUpLevel === 0 ? '0%' : (contact.followUpLevel === 1 ? '50%' : '100%');
+            
+            return `
+                <div class="bg-white rounded-xl shadow border border-gray-100 p-5 flex flex-col h-full card-hover relative group">
+                    <button onclick="deleteContact('${contact.id}')" class="absolute top-3 right-3 text-gray-300 hover:text-red-500 opacity-0 group-hover:opacity-100 transition">
+                        <i class="fa-solid fa-trash"></i>
+                    </button>
+                    
+                    <div class="flex items-center mb-4">
+                        <div class="w-12 h-12 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center text-xl font-bold mr-4">
+                            ${contact.name.charAt(0)}
+                        </div>
+                        <div>
+                            <h3 class="text-lg font-bold text-gray-800">${contact.name}</h3>
+                            <p class="text-sm text-gray-500">${contact.company} <span class="text-gray-400">|</span> ${contact.title}</p>
+                        </div>
+                    </div>
+                    
+                    <div class="space-y-2 text-sm text-gray-600 flex-grow mb-4">
+                        ${contact.phone ? `<p><i class="fa-solid fa-phone w-5 text-gray-400"></i> ${contact.phone}</p>` : ''}
+                        ${contact.email ? `<p><i class="fa-solid fa-envelope w-5 text-gray-400"></i> <a href="mailto:${contact.email}" class="hover:text-blue-500">${contact.email}</a></p>` : ''}
+                        <p class="bg-gray-100 inline-block px-2 py-1 rounded text-xs mt-2 text-gray-700">
+                            <i class="fa-solid fa-tag text-blue-400 mr-1"></i> ${contact.event}
+                        </p>
+                    </div>
+
+                    <!-- 인터랙티브 사후 관리 체크리스트 -->
+                    <div class="mt-auto border-t pt-4">
+                        <p class="text-xs font-semibold text-gray-400 mb-2">네트워킹 진행도 (클릭하여 업데이트)</p>
+                        <div class="relative w-full h-1 bg-gray-200 rounded-full mb-3">
+                            <div class="absolute top-0 left-0 h-1 bg-blue-500 rounded-full progress-line" style="width: ${progressPercent};"></div>
+                        </div>
+                        <div class="flex justify-between text-xs font-medium text-gray-400">
+                            <span onclick="setFollowUp('${contact.id}', 0)" class="progress-step ${contact.followUpLevel >= 0 ? 'active' : ''}">
+                                <i class="fa-solid fa-check-circle mb-1 block text-center"></i>등록
+                            </span>
+                            <span onclick="setFollowUp('${contact.id}', 1)" class="progress-step ${contact.followUpLevel >= 1 ? 'active' : ''}">
+                                <i class="fa-brands fa-linkedin mb-1 block text-center"></i>연결
+                            </span>
+                            <span onclick="setFollowUp('${contact.id}', 2)" class="progress-step ${contact.followUpLevel >= 2 ? 'active text-green-500' : ''}">
+                                <i class="fa-solid fa-paper-plane mb-1 block text-center"></i>메일발송
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // 화면 렌더링 엔진
+        function renderCards() {
+            cardContainer.innerHTML = '';
+            
+            // 1. 데이터 필터링 (검색어)
+            const filteredContacts = contacts.filter(c => 
+                c.name.toLowerCase().includes(searchQuery) || 
+                c.company.toLowerCase().includes(searchQuery)
+            );
+
+            if(filteredContacts.length === 0) {
+                cardContainer.innerHTML = `
+                    <div class="flex flex-col items-center justify-center h-full text-gray-400">
+                        <i class="fa-regular fa-folder-open text-6xl mb-4"></i>
+                        <p class="text-lg font-medium">검색 결과나 등록된 명함이 없습니다.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            // 2. 뷰 모드에 따른 렌더링
+            if (isGroupView) {
+                // 행사별 그룹핑
+                const grouped = filteredContacts.reduce((acc, contact) => {
+                    (acc[contact.event] = acc[contact.event] || []).push(contact);
+                    return acc;
+                }, {});
+
+                for (const [event, eventContacts] of Object.entries(grouped)) {
+                    // 그룹 헤더
+                    const groupHeader = document.createElement('div');
+                    groupHeader.className = 'w-full mt-6 mb-4 first:mt-0 flex items-center gap-4';
+                    groupHeader.innerHTML = `
+                        <h2 class="text-xl font-bold text-gray-800 shrink-0"><i class="fa-solid fa-flag text-blue-500 mr-2"></i>${event}</h2>
+                        <div class="h-px bg-gray-300 flex-grow"></div>
+                        <span class="text-sm font-medium text-gray-500 bg-gray-200 px-2 py-1 rounded-full">${eventContacts.length}명</span>
+                    `;
+                    cardContainer.appendChild(groupHeader);
+
+                    // 그룹 내 카드 그리드
+                    const grid = document.createElement('div');
+                    grid.className = 'grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6';
+                    grid.innerHTML = eventContacts.map(createCardHTML).join('');
+                    cardContainer.appendChild(grid);
+                }
+            } else {
+                // 전체 그리드 뷰
+                const grid = document.createElement('div');
+                grid.className = 'grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6';
+                grid.innerHTML = filteredContacts.map(createCardHTML).join('');
+                cardContainer.appendChild(grid);
+            }
+        }
+
+        // 앱 구동
+        init();
+    </script>
+</body>
+</html>
